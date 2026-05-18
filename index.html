@@ -1,0 +1,840 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>日替わり激励・育成アプリ</title>
+  <style>
+    :root {
+      --bg:#fdf8ff;--surface:#ffffff;--surface2:#f0eeff;
+      --accent:#7c5cff;--accent2:#e05aaa;--success:#16a34a;
+      --text:#1e1533;--muted:#7876a0;--glow:rgba(124,92,255,0.15);
+    }
+    *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+    body{font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans",sans-serif;background:var(--bg);color:var(--text);min-height:100dvh;background-image:radial-gradient(ellipse 80% 50% at 50% -20%,rgba(180,160,255,0.12),transparent),radial-gradient(ellipse 60% 40% at 100% 100%,rgba(255,107,203,0.06),transparent);}
+    .app{max-width:420px;margin:0 auto;padding:14px 14px 28px;min-height:100dvh;display:flex;flex-direction:column;gap:10px;}
+    .screen{flex:1;display:flex;flex-direction:column;gap:12px;animation:fadeIn 0.35s ease;}
+    .screen.hidden{display:none!important;}
+    @keyframes fadeIn{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);}}
+
+    header{text-align:center;padding:4px 0;}
+    header h1{font-size:1.05rem;font-weight:800;letter-spacing:.06em;background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+
+    .nav-bar{display:flex;gap:6px;}
+    .nav-btn{flex:1;padding:10px 6px;border:1px solid var(--surface2);border-radius:12px;background:transparent;color:var(--muted);font-size:.72rem;cursor:pointer;transition:all .2s;text-align:center;}
+    .nav-btn span{display:block;font-size:1.1rem;margin-bottom:2px;}
+    .nav-btn.active{background:var(--surface);color:var(--text);border-color:var(--accent);}
+
+    .card{background:var(--surface);border-radius:20px;padding:20px;border:1px solid rgba(124,92,255,.1);box-shadow:0 4px 20px rgba(124,92,255,.08);}
+    .card h2{font-size:.9rem;color:var(--muted);font-weight:500;margin-bottom:14px;}
+    label{display:block;font-size:.75rem;color:var(--muted);margin-bottom:6px;}
+    input[type="text"],input[type="number"]{width:100%;padding:13px 15px;border:1px solid rgba(124,92,255,.2);border-radius:12px;background:#faf8ff;color:var(--text);font-size:.95rem;margin-bottom:14px;outline:none;transition:border-color .2s;}
+    input:focus{border-color:var(--accent);}
+
+    .btn{width:100%;padding:15px;border:none;border-radius:14px;font-size:.95rem;font-weight:700;cursor:pointer;transition:transform .15s,box-shadow .2s;letter-spacing:.04em;}
+    .btn:active{transform:scale(.96);}
+    .btn-primary{background:linear-gradient(135deg,var(--accent),#9d7fff);color:#fff;box-shadow:0 4px 20px var(--glow);}
+    .btn-primary:disabled{opacity:.45;cursor:not-allowed;transform:none;}
+    .btn-success{background:linear-gradient(135deg,#22c55e,#4ade80);color:#052e16;}
+    .btn-success:disabled{background:var(--surface2);color:var(--muted);box-shadow:none;}
+    .btn-ghost{background:transparent;color:var(--muted);border:1px solid var(--surface2);font-size:.82rem;padding:11px;}
+    .btn-sm{padding:9px 14px;font-size:.8rem;border-radius:10px;width:auto;}
+
+    /* daily */
+    .daily-card{background:linear-gradient(135deg,#f3eeff,#fce8f6);border:1px solid rgba(124,92,255,.18);border-radius:20px;padding:20px;text-align:center;position:relative;overflow:hidden;}
+    .daily-card::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse 80% 60% at 50% 0%,rgba(180,160,255,.14),transparent);}
+    .daily-label{font-size:.68rem;color:#7c5cff;letter-spacing:.12em;margin-bottom:9px;}
+    .daily-text{font-size:1rem;font-weight:700;line-height:1.65;position:relative;color:var(--text);}
+    .daily-date{font-size:.7rem;color:var(--muted);margin-top:9px;}
+
+    /* fairy */
+    .fairy-wrap{display:flex;flex-direction:column;align-items:center;gap:8px;position:relative;}
+    .fairy-float{animation:fairyFloat 2.4s ease-in-out infinite;}
+    @keyframes fairyFloat{0%,100%{transform:translateY(0);}50%{transform:translateY(-10px);}}
+    .fairy-float.bouncing{animation:charBounce .7s ease forwards!important;}
+    @keyframes charBounce{0%,100%{transform:scale(1) translateY(0);}30%{transform:scale(1.07) translateY(-14px);}60%{transform:scale(.96) translateY(4px);}}
+    .fairy-svg-wrap{position:relative;min-height:202px;display:flex;align-items:center;justify-content:center;}
+    .sparkles{position:absolute;inset:0;pointer-events:none;overflow:hidden;}
+    .sparkle{position:absolute;width:7px;height:7px;background:white;border-radius:50%;opacity:0;animation:sparkle .8s ease forwards;}
+    @keyframes sparkle{0%{opacity:1;transform:scale(0) translateY(0);}100%{opacity:0;transform:scale(1.5) translateY(-40px);}}
+    .stage-badge{display:flex;align-items:center;gap:6px;background:var(--surface2);border-radius:99px;padding:6px 16px;font-size:.82rem;font-weight:700;border:1px solid rgba(124,92,255,.15);}
+    .stage-next{font-size:.7rem;color:var(--muted);text-align:center;}
+
+    /* theme selection */
+    .theme-cards{display:flex;flex-direction:column;gap:12px;}
+    .theme-card{display:flex;align-items:center;gap:16px;background:var(--surface2);border-radius:16px;padding:14px 18px;border:2px solid rgba(124,92,255,.1);cursor:pointer;text-align:left;width:100%;transition:border-color .2s,transform .15s;}
+    .theme-card:active{transform:scale(.97);}
+    .theme-card.selected{border-color:var(--accent);background:rgba(124,92,255,.1);}
+    .theme-preview{flex-shrink:0;}
+    .theme-preview svg{width:64px;height:72px;}
+    .theme-name{font-size:1rem;font-weight:700;margin-bottom:4px;}
+    .theme-sub{font-size:.75rem;color:var(--muted);}
+    .theme-current{display:flex;align-items:center;justify-content:space-between;background:var(--surface2);border-radius:12px;padding:8px 14px;font-size:.78rem;}
+    .theme-current-label{color:var(--muted);}
+    .theme-current-val{font-weight:700;}
+    .theme-change-btn{font-size:.72rem;color:var(--accent);background:none;border:none;cursor:pointer;padding:4px 8px;text-decoration:underline;}
+
+    /* goal */
+    .goal-info{background:var(--surface);border-radius:16px;padding:14px 16px;border:1px solid rgba(124,92,255,.1);}
+    .goal-text{font-size:.95rem;font-weight:700;line-height:1.4;margin-bottom:8px;}
+    .goal-meta{display:flex;justify-content:space-between;font-size:.78rem;color:var(--muted);}
+    .goal-meta strong{color:var(--accent2);}
+
+    /* progress */
+    .progress-card{background:var(--surface);border-radius:16px;padding:16px;border:1px solid rgba(124,92,255,.1);}
+    .progress-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-size:.8rem;color:var(--muted);}
+    .pct{font-size:1.05rem;font-weight:700;color:var(--success);}
+    .bar-track{height:9px;background:var(--surface2);border-radius:99px;overflow:hidden;margin-bottom:14px;}
+    .bar-fill{height:100%;background:linear-gradient(90deg,var(--accent),#22c55e);border-radius:99px;transition:width .6s cubic-bezier(.34,1.56,.64,1);box-shadow:0 0 8px rgba(124,92,255,.3);}
+    .cal-toggle{display:flex;gap:6px;margin-bottom:12px;}
+    .cal-toggle button{flex:1;padding:7px;border:1px solid var(--surface2);border-radius:9px;background:transparent;color:var(--muted);font-size:.75rem;cursor:pointer;transition:all .2s;}
+    .cal-toggle button.active{background:var(--accent);color:#fff;border-color:var(--accent);}
+    .badges-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;}
+    .badges-count{font-size:.75rem;color:var(--muted);}
+    .badges-count strong{color:var(--accent);}
+    .dots-row{display:flex;flex-wrap:wrap;gap:7px;justify-content:flex-start;max-height:220px;overflow-y:auto;padding:2px 0;}
+    .day-badge{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.65rem;font-weight:700;flex-shrink:0;transition:all .25s;border:2px dashed rgba(124,92,255,.22);background:var(--surface2);color:#b8b0d8;cursor:default;position:relative;user-select:none;}
+    .day-badge.done{background:linear-gradient(135deg,var(--accent),#a78bfa);border:2px solid transparent;color:#fff;box-shadow:0 3px 10px rgba(124,92,255,.38);}
+    .day-badge.done::after{content:'★';position:absolute;top:-5px;right:-4px;font-size:.48rem;background:#fde68a;color:#78350f;border-radius:50%;width:13px;height:13px;line-height:13px;text-align:center;}
+    .day-badge.today-p{border:2px solid var(--accent);border-style:solid;color:var(--accent);background:#f3eeff;}
+    @keyframes badgePop{0%{transform:scale(.7);opacity:0;}100%{transform:scale(1);opacity:1;}}
+    .day-badge.new-badge{animation:badgePop .35s cubic-bezier(.34,1.56,.64,1);}
+    .cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;}
+    .cal-day-label{font-size:.6rem;color:var(--muted);text-align:center;padding:2px 0;}
+    .cal-cell{aspect-ratio:1;border-radius:6px;background:var(--surface2);display:flex;align-items:center;justify-content:center;font-size:.6rem;color:var(--muted);border:1px solid rgba(124,92,255,.08);}
+    .cal-cell.done{background:#dcfce7;color:#15803d;border-color:rgba(22,163,74,.3);}
+    .cal-cell.today{border-color:var(--accent);}
+    .cal-cell.empty{background:transparent;border-color:transparent;}
+    .progress-actions{display:flex;gap:8px;margin-top:12px;}
+
+    /* praise */
+    .praise{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%) scale(.8);background:linear-gradient(135deg,#fff,#f3eeff);border:1px solid rgba(124,92,255,.3);padding:18px 26px;border-radius:20px;font-size:1.05rem;font-weight:700;text-align:center;z-index:200;opacity:0;pointer-events:none;box-shadow:0 12px 40px rgba(124,92,255,.2),0 0 30px var(--glow);max-width:80%;color:var(--text);}
+    .praise.show{animation:praisePop 2s ease forwards;}
+    @keyframes praisePop{0%{opacity:0;transform:translate(-50%,-50%) scale(.6);}15%{opacity:1;transform:translate(-50%,-50%) scale(1.05);}25%{transform:translate(-50%,-50%) scale(1);}75%{opacity:1;}100%{opacity:0;transform:translate(-50%,-50%) scale(.95);}}
+    .confetti{position:fixed;width:9px;height:9px;border-radius:2px;pointer-events:none;z-index:99;animation:confettiFall 1.2s ease forwards;}
+    @keyframes confettiFall{0%{opacity:1;transform:translateY(0) rotate(0deg);}100%{opacity:0;transform:translateY(120px) rotate(720deg);}}
+  </style>
+</head>
+<body>
+<div class="app">
+  <header><h1>✦ 日替わり育成 ✦</h1></header>
+  <div class="nav-bar">
+    <button class="nav-btn active" data-s="home" onclick="goNav('home')"><span>🏠</span>ホーム</button>
+    <button class="nav-btn" data-s="main" onclick="goNav('main')"><span>🎯</span>目標</button>
+  </div>
+
+  <!-- HOME -->
+  <section class="screen" id="s-home">
+    <div class="daily-card">
+      <div class="daily-label">✦ 今日のひとこと ✦</div>
+      <div class="daily-text" id="dailyMsg"></div>
+      <div class="daily-date" id="dailyDate"></div>
+    </div>
+    <div class="fairy-wrap">
+      <div class="fairy-float" id="homeFairyFloat">
+        <div class="fairy-svg-wrap" id="homeFairySvg">
+          <div class="sparkles" id="homeSpark"></div>
+        </div>
+      </div>
+      <div class="stage-badge" id="homeStageBadge"></div>
+      <div class="stage-next" id="homeStageNext"></div>
+    </div>
+    <div id="homeThemeBar"></div>
+    <div style="display:flex;flex-direction:column;gap:10px;" id="homeActions"></div>
+  </section>
+
+  <!-- THEME -->
+  <section class="screen hidden" id="s-theme">
+    <div class="card">
+      <h2>✨ テーマカラーを選ぼう</h2>
+      <p style="font-size:.8rem;color:var(--muted);margin-bottom:16px">選んだカラーが妖精の成長を彩ります</p>
+      <div class="theme-cards" id="themeCards"></div>
+    </div>
+  </section>
+
+  <!-- SETUP -->
+  <section class="screen hidden" id="s-setup">
+    <div class="card">
+      <h2>目標を設定しよう</h2>
+      <label>目標</label>
+      <input type="text" id="goalInput" placeholder="例：毎日10分プログラミングをする" maxlength="80">
+      <label>期間（日数）</label>
+      <input type="number" id="daysInput" placeholder="30" min="1" max="365" value="30">
+      <button class="btn btn-primary" onclick="setupGoal()">目標を設定する →</button>
+    </div>
+  </section>
+
+  <!-- MAIN -->
+  <section class="screen hidden" id="s-main">
+    <div class="goal-info">
+      <div class="goal-text" id="dispGoal"></div>
+      <div class="goal-meta">
+        <span>残り <strong id="remDays">0</strong> 日</span>
+        <span>達成 <strong id="doneCnt">0</strong> / <span id="totDays">0</span> 日</span>
+      </div>
+    </div>
+    <div class="fairy-wrap">
+      <div class="fairy-float" id="mainFairyFloat">
+        <div class="fairy-svg-wrap" id="mainFairySvg">
+          <div class="sparkles" id="mainSpark"></div>
+        </div>
+      </div>
+      <div class="stage-badge" id="mainStageBadge"></div>
+      <div class="stage-next" id="mainStageNext"></div>
+    </div>
+    <button class="btn btn-success" id="achieveBtn" onclick="markDone()">今日の達成！ ✓</button>
+    <div class="progress-card">
+      <div class="progress-header"><span>進捗</span><span class="pct" id="pctTxt">0%</span></div>
+      <div class="bar-track"><div class="bar-fill" id="barFill" style="width:0%"></div></div>
+      <div class="cal-toggle">
+        <button class="active" id="btnDots" onclick="calSwitch('dots')">🏅 バッジ</button>
+        <button id="btnGrid" onclick="calSwitch('grid')">カレンダー</button>
+      </div>
+      <div id="calView"></div>
+      <div class="progress-actions">
+        <button class="btn btn-ghost btn-sm" onclick="exportData()">データ出力</button>
+        <button class="btn btn-ghost btn-sm" style="color:#f87171;border-color:rgba(248,113,113,.3)" onclick="resetAll()">リセット</button>
+      </div>
+    </div>
+  </section>
+</div>
+<div class="praise" id="praise"></div>
+
+<script>
+const KEY = 'nichigawari_v4';
+
+const THEMES = {
+  purple: {
+    name:'パープル', icon:'💜', sub:'魔法・ハート・元気',
+    hairMain:'#a855f7', hairLight:'#f5e6ff', irisColor:'#5b21b6',
+    eC:['#fff5f8','#ffd6e7','#f9a8cc'], eLine:'#e879a0',
+    hC:['#f5f3ff','#ddd6fe','#c4b5fd'],
+    bC:['#fdf4ff','#e9d5ff','#c084fc'],
+    wC:['rgba(196,181,253,0.78)','rgba(196,181,253,0.48)'], wS:'#a78bfa',
+    eye:'#4c1d95', mouth:'#7c3aed', blush:'#f9a8d4',
+    feet:'#ddd6fe', arms:'#c4b5fd',
+    ahC:['#f5f3ff','#c4b5fd','#8b5cf6'],
+    abC:['#fdf4ff','#e9d5ff','#a78bfa'],
+    awC:['rgba(196,181,253,0.75)','rgba(167,139,250,0.52)','rgba(251,207,232,0.32)'], awS:'#818cf8',
+    kbC:['#fdf4ff','#f5d0fe','#e879f9'],
+    kwC:['rgba(253,230,138,0.82)','rgba(249,168,212,0.6)','rgba(196,181,253,0.38)'],
+  },
+  mint: {
+    name:'ミント', icon:'🌿', sub:'自然・清楚・勤勉',
+    hairMain:'#059669', hairLight:'#ecfdf5', irisColor:'#065f46',
+    eC:['#f0fdf4','#bbf7d0','#86efac'], eLine:'#059669',
+    hC:['#f0fdf4','#a7f3d0','#6ee7b7'],
+    bC:['#ecfdf5','#bbf7d0','#34d399'],
+    wC:['rgba(167,243,208,0.8)','rgba(167,243,208,0.48)'], wS:'#6ee7b7',
+    eye:'#047857', mouth:'#059669', blush:'#a7f3d0',
+    feet:'#a7f3d0', arms:'#6ee7b7',
+    ahC:['#ecfdf5','#6ee7b7','#10b981'],
+    abC:['#f0fdf4','#a7f3d0','#34d399'],
+    awC:['rgba(167,243,208,0.75)','rgba(110,231,183,0.52)','rgba(186,230,255,0.32)'], awS:'#34d399',
+    kbC:['#ecfdf5','#a7f3d0','#6ee7b7'],
+    kwC:['rgba(253,230,138,0.82)','rgba(167,243,208,0.6)','rgba(110,231,183,0.38)'],
+  },
+  blue: {
+    name:'ソーダブルー', icon:'🫧', sub:'冷静・理性・知性',
+    hairMain:'#2563eb', hairLight:'#dbeafe', irisColor:'#1e3a8a',
+    eC:['#eff6ff','#bfdbfe','#93c5fd'], eLine:'#3b82f6',
+    hC:['#eff6ff','#bfdbfe','#60a5fa'],
+    bC:['#eff6ff','#bae6fd','#38bdf8'],
+    wC:['rgba(186,230,255,0.8)','rgba(186,230,255,0.48)'], wS:'#60a5fa',
+    eye:'#1e3a5f', mouth:'#2563eb', blush:'#bfdbfe',
+    feet:'#bae6fd', arms:'#93c5fd',
+    ahC:['#eff6ff','#93c5fd','#3b82f6'],
+    abC:['#eff6ff','#bfdbfe','#60a5fa'],
+    awC:['rgba(186,230,255,0.75)','rgba(147,197,253,0.52)','rgba(186,230,255,0.32)'], awS:'#60a5fa',
+    kbC:['#eff6ff','#bae6fd','#38bdf8'],
+    kwC:['rgba(253,230,138,0.82)','rgba(186,230,255,0.6)','rgba(96,165,250,0.38)'],
+  }
+};
+
+const MSGS = [
+  '今日も一歩ずつ、確実に前へ。','昨日の自分を超えることが成長だ。','小さな積み重ねが大きな結果を生む。',
+  'できないと思った瞬間が、伸びるチャンス。','継続することが最強の才能だ。','今日という日は二度と来ない。全力で。',
+  '失敗は成功のデータ。恐れずに進もう。','君の努力は必ず実を結ぶ。信じて続けろ。','今日の頑張りが未来の君を作る。',
+  '完璧でなくていい。前に進むことが大事。','困難はチャンスの仮装をしている。','毎日0.1%の成長で1年後に38%UP。',
+  'やる気を待つな。行動がやる気を生む。','今日できることを今日やれ。それだけ。','強さとは、折れても立ち上がること。',
+  '目標を見続けている間は、絶対に諦めるな。','自分を信じる力が、壁を突き破る。','今日の汗が、明日の自信になる。',
+  '一度きりの人生、全力投球で行こう。','習慣は第二の天性。今日も刻み込め。','ライバルは昨日の自分だけでいい。',
+  'どんな小さな進歩も誇るべき勝利だ。','迷ったときは動け。考えながら走れ。','結果より、諦めなかった自分を褒めろ。',
+  '夢は大きく、行動は今日から。','やれることを全部やった後に、運が来る。','今日の集中が明日の余裕を作る。',
+  '限界は、超えるためにある。','諦めた理由より、続けた理由を語れ。','今日も会えたね。一緒に頑張ろう！',
+];
+const STAGE_INFO = [
+  {name:'タマゴ',    icon:'🥚', desc:'まだ眠っている…',          next:'達成率20%でふ化！'},
+  {name:'赤ちゃん',  icon:'🌱', desc:'双葉の羽が生えた！',        next:'達成率44%で子どもに進化！'},
+  {name:'子ども',    icon:'🦋', desc:'トコトコ成長中！',          next:'達成率68%で成人に進化！'},
+  {name:'成人',      icon:'✨', desc:'美しい羽が広がってきた！',  next:'達成率90%で妖精王に進化！'},
+  {name:'妖精王様',  icon:'👑', desc:'最終形態！完全体！',        next:'ゴールおめでとう！🎉'},
+];
+const PRAISE = ['よくやった！','その調子！','素晴らしい！','今日も頑張ったね！','成長が見えるよ！',
+  '最高！','継続は力なり！','えらい！','一歩前進！','君ならできる！','やったじゃん！','完璧！'];
+
+// ── STATE ────────────────────────────────────────────────────────────────
+let S = (()=>{try{const r=localStorage.getItem(KEY);if(r)return JSON.parse(r);}catch(_){}return{goal:null,totalDays:30,completed:[],startDate:null,theme:null,calMode:'dots'};})();
+function save(){localStorage.setItem(KEY,JSON.stringify(S));}
+function today(){const d=new Date();return `${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}`;}
+function p2(n){return String(n).padStart(2,'0');}
+function calcPct(){if(!S.totalDays)return 0;return Math.min(100,Math.round(S.completed.length/S.totalDays*100));}
+function getStage(pct){if(pct>=90)return 4;if(pct>=68)return 3;if(pct>=44)return 2;if(pct>=20)return 1;return 0;}
+function theme(){return THEMES[S.theme]||THEMES.purple;}
+
+// ── SVG FAIRIES ───────────────────────────────────────────────────────────
+function fairySVG(stageIdx,pfx){const t=theme();return[svg_egg,svg_baby,svg_child,svg_adult,svg_king][stageIdx](pfx,t);}
+
+function svg_egg(p,t){return `<svg viewBox="0 0 160 190" xmlns="http://www.w3.org/2000/svg">
+<defs>
+  <radialGradient id="${p}eb" cx="38%" cy="30%" r="70%"><stop offset="0%" stop-color="${t.eC[0]}"/><stop offset="55%" stop-color="${t.eC[1]}"/><stop offset="100%" stop-color="${t.eC[2]}"/></radialGradient>
+  <radialGradient id="${p}eg" cx="50%" cy="55%" r="50%"><stop offset="0%" stop-color="rgba(255,255,255,0.65)"/><stop offset="60%" stop-color="rgba(255,255,255,0.15)"/><stop offset="100%" stop-color="rgba(255,255,255,0)"/></radialGradient>
+</defs>
+<ellipse cx="80" cy="173" rx="38" ry="8" fill="${t.eC[2]}" opacity=".22"/>
+<ellipse cx="80" cy="106" rx="46" ry="62" fill="url(#${p}eb)"/>
+<ellipse cx="80" cy="106" rx="30" ry="42" fill="url(#${p}eg)"><animate attributeName="opacity" values=".5;.9;.5" dur="2.2s" repeatCount="indefinite"/></ellipse>
+<ellipse cx="62" cy="76" rx="13" ry="21" fill="white" opacity=".42" transform="rotate(-18,62,76)"/>
+<circle cx="57" cy="68" r="6" fill="white" opacity=".48"/>
+<ellipse cx="67" cy="109" rx="7" ry="8" fill="white" opacity=".96"/><ellipse cx="93" cy="109" rx="7" ry="8" fill="white" opacity=".96"/>
+<circle cx="68" cy="110" r="4.5" fill="${t.eye}"/><circle cx="94" cy="110" r="4.5" fill="${t.eye}"/>
+<circle cx="70" cy="108" r="1.8" fill="white"/><circle cx="96" cy="108" r="1.8" fill="white"/>
+<ellipse cx="55" cy="120" rx="8" ry="4.5" fill="${t.blush}" opacity=".38"/><ellipse cx="105" cy="120" rx="8" ry="4.5" fill="${t.blush}" opacity=".38"/>
+<path d="M70 127 Q80 135 90 127" stroke="${t.eLine}" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+<path d="M80 42 L77 52 L83 57 L79 65" stroke="${t.eC[2]}" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity=".65"/>
+<circle cx="22" cy="88" r="3.5" fill="#fde68a" opacity=".85"/><path d="M22 83 L22 93 M17 88 L27 88" stroke="#fde68a" stroke-width="1.2" opacity=".5"/>
+<circle cx="138" cy="80" r="3" fill="${t.eC[2]}" opacity=".8"/>
+<circle cx="24" cy="136" r="2.5" fill="#6ee7b7" opacity=".7"/><circle cx="137" cy="132" r="2.5" fill="${t.blush}" opacity=".7"/>
+</svg>`;}
+
+function svg_baby(p,t){return `<svg viewBox="0 0 160 200" xmlns="http://www.w3.org/2000/svg">
+<defs>
+  <radialGradient id="${p}sk" cx="42%" cy="36%" r="62%"><stop offset="0%" stop-color="#fff5ee"/><stop offset="100%" stop-color="#ffd5b8"/></radialGradient>
+  <radialGradient id="${p}ha" cx="42%" cy="18%" r="76%"><stop offset="0%" stop-color="${t.hairLight||t.hC[0]}"/><stop offset="55%" stop-color="${t.hairMain||t.hC[2]}"/><stop offset="100%" stop-color="${t.hairMain||t.hC[2]}"/></radialGradient>
+  <linearGradient id="${p}dr" x1="50%" y1="0%" x2="50%" y2="100%"><stop offset="0%" stop-color="${t.bC[0]}"/><stop offset="100%" stop-color="${t.bC[2]}"/></linearGradient>
+  <linearGradient id="${p}wg" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="${t.awC[0]}"/><stop offset="100%" stop-color="${t.awC[1]}"/></linearGradient>
+</defs>
+<ellipse cx="80" cy="194" rx="26" ry="5" fill="#000" opacity=".07"/>
+<path d="M56 114 Q36 96 40 74 Q42 60 54 68 Q60 82 58 106Z" fill="url(#${p}wg)" stroke="${t.awS}" stroke-width=".8" opacity=".84"/>
+<path d="M104 114 Q124 96 120 74 Q118 60 106 68 Q100 82 102 106Z" fill="url(#${p}wg)" stroke="${t.awS}" stroke-width=".8" opacity=".84"/>
+<line x1="56" y1="104" x2="44" y2="74" stroke="${t.awS}" stroke-width=".6" opacity=".4"/>
+<line x1="104" y1="104" x2="116" y2="74" stroke="${t.awS}" stroke-width=".6" opacity=".4"/>
+<path d="M62 136 Q52 160 50 188 Q64 194 80 194 Q96 194 110 188 Q108 160 98 136Z" fill="url(#${p}dr)"/>
+<path d="M50 187 Q57 182 63 187 Q69 192 75 187 Q81 182 87 187 Q93 192 99 187 Q105 182 110 187" fill="none" stroke="${t.bC[2]}" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M64 110 Q58 126 62 142 Q70 146 80 146 Q90 146 98 142 Q102 126 96 110Z" fill="url(#${p}dr)"/>
+<ellipse cx="73" cy="128" rx="5" ry="8" fill="white" opacity=".2" transform="rotate(-15,73,128)"/>
+<ellipse cx="80" cy="143" rx="18" ry="4.5" fill="${t.bC[2]}" opacity=".7"/>
+<path d="M64 124 Q50 126 46 140 Q48 150 54 154" fill="none" stroke="#ffd5b8" stroke-width="12" stroke-linecap="round"/>
+<path d="M96 124 Q110 126 114 140 Q112 150 106 154" fill="none" stroke="#ffd5b8" stroke-width="12" stroke-linecap="round"/>
+<ellipse cx="52" cy="156" rx="9" ry="7" fill="#ffd5b8"/>
+<ellipse cx="108" cy="156" rx="9" ry="7" fill="#ffd5b8"/>
+<rect x="74" y="96" width="12" height="14" rx="6" fill="url(#${p}sk)"/>
+<path d="M46 66 Q36 94 40 124 Q50 106 54 86 Q50 74 50 60Z" fill="url(#${p}ha)"/>
+<path d="M114 66 Q124 94 120 124 Q110 106 106 86 Q110 74 110 60Z" fill="url(#${p}ha)"/>
+<ellipse cx="80" cy="68" rx="34" ry="36" fill="url(#${p}sk)"/>
+<path d="M46 66 Q46 42 66 36 Q80 32 94 36 Q114 42 114 66 Q106 48 80 46 Q54 48 46 66Z" fill="url(#${p}ha)"/>
+<path d="M46 66 Q40 54 46 44 Q52 38 58 46 Q50 54 48 66Z" fill="url(#${p}ha)"/>
+<path d="M114 66 Q120 54 114 44 Q108 38 102 46 Q110 54 112 66Z" fill="url(#${p}ha)"/>
+<ellipse cx="46" cy="70" rx="6" ry="8" fill="url(#${p}sk)"/>
+<ellipse cx="114" cy="70" rx="6" ry="8" fill="url(#${p}sk)"/>
+<ellipse cx="63" cy="68" rx="10" ry="11" fill="white"/>
+<ellipse cx="97" cy="68" rx="10" ry="11" fill="white"/>
+<ellipse cx="63" cy="69" rx="7.5" ry="8.5" fill="${t.irisColor||t.eye}"/>
+<ellipse cx="97" cy="69" rx="7.5" ry="8.5" fill="${t.irisColor||t.eye}"/>
+<circle cx="64" cy="70" r="5" fill="#180830"/>
+<circle cx="98" cy="70" r="5" fill="#180830"/>
+<circle cx="60" cy="65" r="3" fill="white" opacity=".95"/>
+<circle cx="94" cy="65" r="3" fill="white" opacity=".95"/>
+<circle cx="67" cy="73" r="1.8" fill="white" opacity=".65"/>
+<circle cx="101" cy="73" r="1.8" fill="white" opacity=".65"/>
+<rect x="53" y="57" width="20" height="3" rx="1.5" fill="#1e0836"/>
+<rect x="87" y="57" width="20" height="3" rx="1.5" fill="#1e0836"/>
+<line x1="55" y1="57" x2="52" y2="51" stroke="#1e0836" stroke-width="1.3" stroke-linecap="round"/>
+<line x1="60" y1="56" x2="58" y2="50" stroke="#1e0836" stroke-width="1.3" stroke-linecap="round"/>
+<line x1="66" y1="56" x2="65" y2="50" stroke="#1e0836" stroke-width="1.3" stroke-linecap="round"/>
+<line x1="71" y1="57" x2="71" y2="51" stroke="#1e0836" stroke-width="1.3" stroke-linecap="round"/>
+<line x1="89" y1="57" x2="86" y2="51" stroke="#1e0836" stroke-width="1.3" stroke-linecap="round"/>
+<line x1="94" y1="56" x2="92" y2="50" stroke="#1e0836" stroke-width="1.3" stroke-linecap="round"/>
+<line x1="100" y1="56" x2="99" y2="50" stroke="#1e0836" stroke-width="1.3" stroke-linecap="round"/>
+<line x1="105" y1="57" x2="105" y2="51" stroke="#1e0836" stroke-width="1.3" stroke-linecap="round"/>
+<ellipse cx="49" cy="78" rx="9" ry="5" fill="#ffb3ba" opacity=".52"/>
+<ellipse cx="111" cy="78" rx="9" ry="5" fill="#ffb3ba" opacity=".52"/>
+<path d="M77 82 Q80 86 83 82" stroke="#e8a090" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+<path d="M69 90 Q80 100 91 90" stroke="#e07878" stroke-width="2" fill="rgba(255,160,160,0.25)" stroke-linecap="round"/>
+<circle cx="60" cy="48" r="4.5" fill="${t.hairMain||t.hC[2]}"/>
+<circle cx="60" cy="48" r="2" fill="white" opacity=".8"/>
+<circle cx="100" cy="48" r="4.5" fill="${t.hairMain||t.hC[2]}"/>
+<circle cx="100" cy="48" r="2" fill="white" opacity=".8"/>
+</svg>`;}
+
+function svg_child(p,t){return `<svg viewBox="0 0 170 210" xmlns="http://www.w3.org/2000/svg">
+<defs>
+  <radialGradient id="${p}sk" cx="42%" cy="36%" r="62%"><stop offset="0%" stop-color="#fff5ee"/><stop offset="100%" stop-color="#ffd5b8"/></radialGradient>
+  <radialGradient id="${p}ha" cx="42%" cy="18%" r="76%"><stop offset="0%" stop-color="${t.hairLight||t.hC[0]}"/><stop offset="55%" stop-color="${t.hairMain||t.hC[2]}"/><stop offset="100%" stop-color="${t.hairMain||t.hC[2]}"/></radialGradient>
+  <linearGradient id="${p}dr" x1="50%" y1="0%" x2="50%" y2="100%"><stop offset="0%" stop-color="${t.bC[0]}"/><stop offset="55%" stop-color="${t.bC[1]}"/><stop offset="100%" stop-color="${t.bC[2]}"/></linearGradient>
+  <linearGradient id="${p}wl" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="${t.awC[0]}"/><stop offset="50%" stop-color="${t.awC[1]}"/><stop offset="100%" stop-color="${t.awC[2]}"/></linearGradient>
+  <linearGradient id="${p}wr" x1="100%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stop-color="${t.awC[0]}"/><stop offset="50%" stop-color="${t.awC[1]}"/><stop offset="100%" stop-color="${t.awC[2]}"/></linearGradient>
+</defs>
+<ellipse cx="85" cy="204" rx="28" ry="5" fill="#000" opacity=".07"/>
+<path d="M50 110 Q24 86 28 58 Q32 42 48 54 Q60 70 58 102Z" fill="url(#${p}wl)" stroke="${t.awS}" stroke-width=".9" opacity=".88"/>
+<path d="M50 122 Q26 122 24 142 Q24 158 44 158 Q58 150 58 128Z" fill="url(#${p}wl)" stroke="${t.awS}" stroke-width=".9" opacity=".82"/>
+<path d="M120 110 Q146 86 142 58 Q138 42 122 54 Q110 70 112 102Z" fill="url(#${p}wr)" stroke="${t.awS}" stroke-width=".9" opacity=".88"/>
+<path d="M120 122 Q144 122 146 142 Q146 158 126 158 Q112 150 112 128Z" fill="url(#${p}wr)" stroke="${t.awS}" stroke-width=".9" opacity=".82"/>
+<path d="M58 102 Q38 74 42 52" stroke="${t.awS}" stroke-width=".7" fill="none" opacity=".4"/>
+<path d="M58 128 Q32 132 26 148" stroke="${t.awS}" stroke-width=".7" fill="none" opacity=".4"/>
+<path d="M112 102 Q132 74 128 52" stroke="${t.awS}" stroke-width=".7" fill="none" opacity=".4"/>
+<path d="M112 128 Q138 132 144 148" stroke="${t.awS}" stroke-width=".7" fill="none" opacity=".4"/>
+<path d="M64 140 Q50 166 46 198 Q64 206 85 206 Q106 206 124 198 Q120 166 106 140Z" fill="url(#${p}dr)"/>
+<path d="M46 196 Q53 191 60 196 Q67 201 74 196 Q81 191 88 196 Q95 201 102 196 Q109 191 116 196 Q121 191 124 196" fill="none" stroke="${t.bC[1]}" stroke-width="2.5" stroke-linecap="round"/>
+<path d="M48 202 Q55 197 62 202 Q69 207 76 202 Q83 197 90 202 Q97 207 104 202 Q111 197 118 202 Q121 198 124 202" fill="none" stroke="${t.bC[2]}" stroke-width="2" stroke-linecap="round"/>
+<path d="M64 112 Q58 128 62 142 Q72 148 85 148 Q98 148 108 142 Q112 128 106 112Z" fill="url(#${p}dr)"/>
+<ellipse cx="76" cy="128" rx="6" ry="10" fill="white" opacity=".22" transform="rotate(-12,76,128)"/>
+<ellipse cx="85" cy="143" rx="22" ry="5" fill="${t.bC[2]}" opacity=".72"/>
+<ellipse cx="85" cy="143" rx="9" ry="5" fill="${t.bC[1]}" opacity=".6"/>
+<path d="M64 122 Q48 126 44 142 Q46 154 54 158" fill="none" stroke="#ffd5b8" stroke-width="13" stroke-linecap="round"/>
+<path d="M106 122 Q122 126 126 142 Q124 154 116 158" fill="none" stroke="#ffd5b8" stroke-width="13" stroke-linecap="round"/>
+<ellipse cx="52" cy="160" rx="10" ry="8" fill="#ffd5b8"/>
+<ellipse cx="118" cy="160" rx="10" ry="8" fill="#ffd5b8"/>
+<rect x="78" y="98" width="14" height="14" rx="7" fill="url(#${p}sk)"/>
+<path d="M48 66 Q36 96 40 132 Q52 112 56 90 Q50 76 52 58Z" fill="url(#${p}ha)"/>
+<path d="M122 66 Q134 96 130 132 Q118 112 114 90 Q120 76 118 58Z" fill="url(#${p}ha)"/>
+<ellipse cx="85" cy="68" rx="36" ry="38" fill="url(#${p}sk)"/>
+<path d="M49 68 Q50 42 70 34 Q85 28 100 34 Q120 42 121 68 Q112 50 85 48 Q58 50 49 68Z" fill="url(#${p}ha)"/>
+<path d="M49 68 Q42 54 50 44 Q56 36 64 46 Q54 56 52 68Z" fill="url(#${p}ha)"/>
+<path d="M121 68 Q128 54 120 44 Q114 36 106 46 Q116 56 118 68Z" fill="url(#${p}ha)"/>
+<ellipse cx="49" cy="70" rx="7" ry="9" fill="url(#${p}sk)"/>
+<ellipse cx="121" cy="70" rx="7" ry="9" fill="url(#${p}sk)"/>
+<ellipse cx="68" cy="68" rx="11" ry="12" fill="white"/>
+<ellipse cx="102" cy="68" rx="11" ry="12" fill="white"/>
+<ellipse cx="68" cy="69" rx="8" ry="9" fill="${t.irisColor||t.eye}"/>
+<ellipse cx="102" cy="69" rx="8" ry="9" fill="${t.irisColor||t.eye}"/>
+<circle cx="69" cy="70" r="5.5" fill="#180830"/>
+<circle cx="103" cy="70" r="5.5" fill="#180830"/>
+<circle cx="65" cy="65" r="3.2" fill="white" opacity=".95"/>
+<circle cx="99" cy="65" r="3.2" fill="white" opacity=".95"/>
+<circle cx="72" cy="73" r="2" fill="white" opacity=".65"/>
+<circle cx="106" cy="73" r="2" fill="white" opacity=".65"/>
+<rect x="57" y="56" width="22" height="3.2" rx="1.6" fill="#1e0836"/>
+<rect x="91" y="56" width="22" height="3.2" rx="1.6" fill="#1e0836"/>
+<line x1="59" y1="56" x2="56" y2="50" stroke="#1e0836" stroke-width="1.4" stroke-linecap="round"/>
+<line x1="64" y1="55" x2="62" y2="49" stroke="#1e0836" stroke-width="1.4" stroke-linecap="round"/>
+<line x1="70" y1="55" x2="69" y2="49" stroke="#1e0836" stroke-width="1.4" stroke-linecap="round"/>
+<line x1="76" y1="56" x2="76" y2="50" stroke="#1e0836" stroke-width="1.4" stroke-linecap="round"/>
+<line x1="93" y1="56" x2="90" y2="50" stroke="#1e0836" stroke-width="1.4" stroke-linecap="round"/>
+<line x1="98" y1="55" x2="96" y2="49" stroke="#1e0836" stroke-width="1.4" stroke-linecap="round"/>
+<line x1="104" y1="55" x2="103" y2="49" stroke="#1e0836" stroke-width="1.4" stroke-linecap="round"/>
+<line x1="110" y1="56" x2="110" y2="50" stroke="#1e0836" stroke-width="1.4" stroke-linecap="round"/>
+<line x1="59" y1="80" x2="58" y2="84" stroke="#1e0836" stroke-width=".9" stroke-linecap="round" opacity=".45"/>
+<line x1="77" y1="80" x2="78" y2="84" stroke="#1e0836" stroke-width=".9" stroke-linecap="round" opacity=".45"/>
+<line x1="93" y1="80" x2="92" y2="84" stroke="#1e0836" stroke-width=".9" stroke-linecap="round" opacity=".45"/>
+<line x1="111" y1="80" x2="112" y2="84" stroke="#1e0836" stroke-width=".9" stroke-linecap="round" opacity=".45"/>
+<ellipse cx="53" cy="80" rx="10" ry="5.5" fill="#ffb3ba" opacity=".52"/>
+<ellipse cx="117" cy="80" rx="10" ry="5.5" fill="#ffb3ba" opacity=".52"/>
+<path d="M82 84 Q85 88 88 84" stroke="#e8a090" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+<path d="M73 93 Q85 104 97 93" stroke="#e07878" stroke-width="2.2" fill="rgba(255,160,160,0.25)" stroke-linecap="round"/>
+<circle cx="58" cy="46" r="5" fill="${t.hairMain||t.hC[2]}"/>
+<circle cx="58" cy="46" r="2.5" fill="white" opacity=".8"/>
+<circle cx="112" cy="46" r="5" fill="${t.hairMain||t.hC[2]}"/>
+<circle cx="112" cy="46" r="2.5" fill="white" opacity=".8"/>
+<path d="M26 52 L27.5 48 L29 52 L33 50.5 L29 53.5 L27.5 57.5 L26 53.5 L22 50.5Z" fill="${t.hairMain||t.hC[2]}" opacity=".7"/>
+</svg>`;}
+
+function svg_adult(p,t){return `<svg viewBox="0 0 180 220" xmlns="http://www.w3.org/2000/svg">
+<defs>
+  <radialGradient id="${p}sk" cx="42%" cy="36%" r="62%"><stop offset="0%" stop-color="#fff5ee"/><stop offset="100%" stop-color="#ffd5b8"/></radialGradient>
+  <radialGradient id="${p}ha" cx="42%" cy="16%" r="78%"><stop offset="0%" stop-color="${t.hairLight||t.ahC[0]}"/><stop offset="50%" stop-color="${t.hairMain||t.ahC[2]}"/><stop offset="100%" stop-color="${t.hairMain||t.ahC[2]}"/></radialGradient>
+  <linearGradient id="${p}dr" x1="50%" y1="0%" x2="50%" y2="100%"><stop offset="0%" stop-color="${t.abC[0]}"/><stop offset="55%" stop-color="${t.abC[1]}"/><stop offset="100%" stop-color="${t.abC[2]}"/></linearGradient>
+  <linearGradient id="${p}wl" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="${t.awC[0]}"/><stop offset="50%" stop-color="${t.awC[1]}"/><stop offset="100%" stop-color="${t.awC[2]}"/></linearGradient>
+  <linearGradient id="${p}wr" x1="100%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stop-color="${t.awC[0]}"/><stop offset="50%" stop-color="${t.awC[1]}"/><stop offset="100%" stop-color="${t.awC[2]}"/></linearGradient>
+  <filter id="${p}gl"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>
+<ellipse cx="90" cy="215" rx="32" ry="6" fill="#000" opacity=".07"/>
+<path d="M42 100 Q12 70 18 38 Q22 16 44 30 Q62 50 58 92Z" fill="url(#${p}wl)" stroke="${t.awS}" stroke-width="1" opacity=".88" filter="url(#${p}gl)"/>
+<path d="M138 100 Q168 70 162 38 Q158 16 136 30 Q118 50 122 92Z" fill="url(#${p}wr)" stroke="${t.awS}" stroke-width="1" opacity=".88" filter="url(#${p}gl)"/>
+<path d="M44 116 Q16 118 14 140 Q12 162 40 162 Q58 152 56 122Z" fill="url(#${p}wl)" stroke="${t.awS}" stroke-width=".9" opacity=".82"/>
+<path d="M136 116 Q164 118 166 140 Q168 162 140 162 Q122 152 124 122Z" fill="url(#${p}wr)" stroke="${t.awS}" stroke-width=".9" opacity=".82"/>
+<path d="M58 92 Q32 62 38 32" stroke="${t.awS}" stroke-width=".8" fill="none" opacity=".42"/>
+<path d="M58 92 Q26 80 18 52" stroke="${t.awS}" stroke-width=".7" fill="none" opacity=".35"/>
+<path d="M56 122 Q26 128 18 150" stroke="${t.awS}" stroke-width=".7" fill="none" opacity=".35"/>
+<path d="M122 92 Q148 62 142 32" stroke="${t.awS}" stroke-width=".8" fill="none" opacity=".42"/>
+<path d="M122 92 Q154 80 162 52" stroke="${t.awS}" stroke-width=".7" fill="none" opacity=".35"/>
+<path d="M124 122 Q154 128 162 150" stroke="${t.awS}" stroke-width=".7" fill="none" opacity=".35"/>
+<path d="M62 148 Q44 176 38 212 Q60 220 90 220 Q120 220 142 212 Q136 176 118 148Z" fill="url(#${p}dr)"/>
+<path d="M70 148 Q58 172 56 208 Q70 214 90 214 Q110 214 124 208 Q122 172 110 148Z" fill="${t.abC[0]}" opacity=".35"/>
+<path d="M38 210 Q46 204 54 210 Q62 216 70 210 Q78 204 86 210 Q94 216 102 210 Q110 204 118 210 Q126 216 134 210 Q138 205 142 210" fill="none" stroke="${t.abC[2]}" stroke-width="2.8" stroke-linecap="round"/>
+<path d="M40 216 Q48 210 56 216 Q64 222 72 216 Q80 210 88 216 Q96 222 104 216 Q112 210 120 216 Q128 222 136 216 Q140 212 142 216" fill="none" stroke="${t.abC[1]}" stroke-width="2" stroke-linecap="round"/>
+<ellipse cx="90" cy="150" rx="28" ry="6" fill="${t.abC[2]}" opacity=".78"/>
+<circle cx="90" cy="150" r="6" fill="${t.awS}" opacity=".9"/>
+<circle cx="90" cy="150" r="3" fill="white" opacity=".75"/>
+<path d="M62 120 Q54 136 58 150 Q70 158 90 158 Q110 158 122 150 Q126 136 118 120Z" fill="url(#${p}dr)"/>
+<ellipse cx="78" cy="131" rx="7" ry="12" fill="white" opacity=".2" transform="rotate(-12,78,131)"/>
+<path d="M62 126 Q44 130 40 150 Q42 164 52 168" fill="none" stroke="#ffd5b8" stroke-width="15" stroke-linecap="round"/>
+<path d="M118 126 Q136 130 140 150 Q138 164 128 168" fill="none" stroke="#ffd5b8" stroke-width="15" stroke-linecap="round"/>
+<ellipse cx="48" cy="170" rx="12" ry="9" fill="#ffd5b8"/>
+<ellipse cx="132" cy="170" rx="12" ry="9" fill="#ffd5b8"/>
+<rect x="83" y="104" width="14" height="16" rx="7" fill="url(#${p}sk)"/>
+<path d="M72 120 Q90 115 108 120" fill="none" stroke="white" stroke-width=".8" stroke-dasharray="3 2" stroke-linecap="round"/>
+<path d="M40 68 Q24 100 30 148 Q46 124 52 98 Q46 80 48 58Z" fill="url(#${p}ha)"/>
+<path d="M140 68 Q156 100 150 148 Q134 124 128 98 Q134 80 132 58Z" fill="url(#${p}ha)"/>
+<path d="M44 80 Q30 114 38 156 Q54 134 56 110Z" fill="url(#${p}ha)" opacity=".82"/>
+<path d="M136 80 Q150 114 142 156 Q126 134 124 110Z" fill="url(#${p}ha)" opacity=".82"/>
+<ellipse cx="90" cy="72" rx="38" ry="40" fill="url(#${p}sk)"/>
+<path d="M52 70 Q52 42 72 32 Q90 24 108 32 Q128 42 128 70 Q118 50 90 48 Q62 50 52 70Z" fill="url(#${p}ha)"/>
+<path d="M52 70 Q44 54 52 42 Q60 34 70 44 Q58 56 56 70Z" fill="url(#${p}ha)"/>
+<path d="M128 70 Q136 54 128 42 Q120 34 110 44 Q122 56 124 70Z" fill="url(#${p}ha)"/>
+<path d="M84 28 Q88 20 90 18 Q92 20 96 28 Q90 24 90 24Z" fill="url(#${p}ha)"/>
+<ellipse cx="52" cy="74" rx="7" ry="9" fill="url(#${p}sk)"/>
+<ellipse cx="128" cy="74" rx="7" ry="9" fill="url(#${p}sk)"/>
+<path d="M60 52 Q75 46 90 44 Q105 46 120 52" fill="none" stroke="${t.hairMain||t.ahC[2]}" stroke-width="2.5" stroke-linecap="round"/>
+<circle cx="68" cy="50" r="3.5" fill="white" stroke="${t.hairMain||t.ahC[2]}" stroke-width=".8"/>
+<circle cx="79" cy="47" r="3.5" fill="white" stroke="${t.hairMain||t.ahC[2]}" stroke-width=".8"/>
+<circle cx="90" cy="46" r="4.5" fill="white" stroke="${t.hairMain||t.ahC[2]}" stroke-width="1"/>
+<circle cx="90" cy="46" r="2" fill="${t.irisColor||t.eye}" opacity=".7"/>
+<circle cx="101" cy="47" r="3.5" fill="white" stroke="${t.hairMain||t.ahC[2]}" stroke-width=".8"/>
+<circle cx="112" cy="50" r="3.5" fill="white" stroke="${t.hairMain||t.ahC[2]}" stroke-width=".8"/>
+<ellipse cx="74" cy="72" rx="12.5" ry="13.5" fill="white"/>
+<ellipse cx="106" cy="72" rx="12.5" ry="13.5" fill="white"/>
+<ellipse cx="74" cy="73" rx="9.5" ry="10.5" fill="${t.irisColor||t.eye}"/>
+<ellipse cx="106" cy="73" rx="9.5" ry="10.5" fill="${t.irisColor||t.eye}"/>
+<circle cx="75" cy="74" r="6.5" fill="#180830"/>
+<circle cx="107" cy="74" r="6.5" fill="#180830"/>
+<circle cx="70" cy="69" r="4" fill="white" opacity=".95"/>
+<circle cx="102" cy="69" r="4" fill="white" opacity=".95"/>
+<circle cx="79" cy="77" r="2.5" fill="white" opacity=".65"/>
+<circle cx="111" cy="77" r="2.5" fill="white" opacity=".65"/>
+<circle cx="71" cy="76" r="1.5" fill="white" opacity=".5"/>
+<circle cx="103" cy="76" r="1.5" fill="white" opacity=".5"/>
+<rect x="61.5" y="58" width="25" height="3.5" rx="1.8" fill="#1e0836"/>
+<rect x="93.5" y="58" width="25" height="3.5" rx="1.8" fill="#1e0836"/>
+<line x1="63" y1="58" x2="60" y2="51" stroke="#1e0836" stroke-width="1.5" stroke-linecap="round"/>
+<line x1="69" y1="57" x2="67" y2="50" stroke="#1e0836" stroke-width="1.5" stroke-linecap="round"/>
+<line x1="75" y1="57" x2="74" y2="50" stroke="#1e0836" stroke-width="1.5" stroke-linecap="round"/>
+<line x1="81" y1="57" x2="81" y2="51" stroke="#1e0836" stroke-width="1.5" stroke-linecap="round"/>
+<line x1="86" y1="58" x2="87" y2="51" stroke="#1e0836" stroke-width="1.5" stroke-linecap="round"/>
+<line x1="95" y1="58" x2="92" y2="51" stroke="#1e0836" stroke-width="1.5" stroke-linecap="round"/>
+<line x1="101" y1="57" x2="99" y2="50" stroke="#1e0836" stroke-width="1.5" stroke-linecap="round"/>
+<line x1="107" y1="57" x2="106" y2="50" stroke="#1e0836" stroke-width="1.5" stroke-linecap="round"/>
+<line x1="113" y1="57" x2="113" y2="51" stroke="#1e0836" stroke-width="1.5" stroke-linecap="round"/>
+<line x1="118" y1="58" x2="119" y2="51" stroke="#1e0836" stroke-width="1.5" stroke-linecap="round"/>
+<line x1="63" y1="86" x2="62" y2="90" stroke="#1e0836" stroke-width="1" stroke-linecap="round" opacity=".45"/>
+<line x1="85" y1="86" x2="86" y2="90" stroke="#1e0836" stroke-width="1" stroke-linecap="round" opacity=".45"/>
+<line x1="95" y1="86" x2="94" y2="90" stroke="#1e0836" stroke-width="1" stroke-linecap="round" opacity=".45"/>
+<line x1="117" y1="86" x2="118" y2="90" stroke="#1e0836" stroke-width="1" stroke-linecap="round" opacity=".45"/>
+<ellipse cx="57" cy="83" rx="12" ry="6" fill="#ffb3ba" opacity=".52"/>
+<ellipse cx="123" cy="83" rx="12" ry="6" fill="#ffb3ba" opacity=".52"/>
+<path d="M87 89 Q90 93 93 89" stroke="#e8a090" stroke-width="1.5" fill="none" stroke-linecap="round"/>
+<path d="M78 98 Q90 110 102 98" stroke="#e07878" stroke-width="2.5" fill="rgba(255,160,160,0.3)" stroke-linecap="round"/>
+</svg>`;}
+
+function svg_king(p,t){return `<svg viewBox="0 0 200 240" xmlns="http://www.w3.org/2000/svg">
+<defs>
+  <radialGradient id="${p}sk" cx="42%" cy="36%" r="62%"><stop offset="0%" stop-color="#fff5ee"/><stop offset="100%" stop-color="#ffd5b8"/></radialGradient>
+  <radialGradient id="${p}ha" cx="42%" cy="16%" r="78%"><stop offset="0%" stop-color="${t.hairLight||t.kbC[0]}"/><stop offset="45%" stop-color="${t.hairMain||t.kbC[2]}"/><stop offset="100%" stop-color="${t.hairMain||t.kbC[2]}"/></radialGradient>
+  <linearGradient id="${p}dr" x1="50%" y1="0%" x2="50%" y2="100%"><stop offset="0%" stop-color="${t.kbC[0]}"/><stop offset="55%" stop-color="${t.kbC[1]}"/><stop offset="100%" stop-color="${t.kbC[2]}"/></linearGradient>
+  <linearGradient id="${p}wl" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="${t.kwC[0]}"/><stop offset="50%" stop-color="${t.kwC[1]}"/><stop offset="100%" stop-color="${t.kwC[2]}"/></linearGradient>
+  <linearGradient id="${p}wr" x1="100%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stop-color="${t.kwC[0]}"/><stop offset="50%" stop-color="${t.kwC[1]}"/><stop offset="100%" stop-color="${t.kwC[2]}"/></linearGradient>
+  <linearGradient id="${p}cr" x1="50%" y1="0%" x2="50%" y2="100%"><stop offset="0%" stop-color="#fde68a"/><stop offset="100%" stop-color="#b45309"/></linearGradient>
+  <filter id="${p}gl"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  <filter id="${p}gs"><feGaussianBlur stdDeviation="2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>
+<ellipse cx="100" cy="150" rx="92" ry="78" fill="${t.kwC[0]}" opacity=".12"/>
+<ellipse cx="100" cy="235" rx="38" ry="6" fill="#000" opacity=".07"/>
+<path d="M36 102 Q2 64 8 26 Q14 2 40 18 Q60 42 54 92Z" fill="url(#${p}wl)" stroke="rgba(253,230,138,0.5)" stroke-width="1.2" opacity=".9" filter="url(#${p}gl)"/>
+<path d="M164 102 Q198 64 192 26 Q186 2 160 18 Q140 42 146 92Z" fill="url(#${p}wr)" stroke="rgba(253,230,138,0.5)" stroke-width="1.2" opacity=".9" filter="url(#${p}gl)"/>
+<path d="M38 120 Q6 122 4 148 Q2 174 36 174 Q58 162 56 130Z" fill="url(#${p}wl)" stroke="${t.kwC[1]}" stroke-width="1" opacity=".85"/>
+<path d="M162 120 Q194 122 196 148 Q198 174 164 174 Q142 162 144 130Z" fill="url(#${p}wr)" stroke="${t.kwC[1]}" stroke-width="1" opacity=".85"/>
+<path d="M54 92 Q26 58 32 22" stroke="rgba(253,230,138,.5)" stroke-width=".9" fill="none"/>
+<path d="M54 92 Q20 78 12 44" stroke="rgba(253,230,138,.4)" stroke-width=".8" fill="none"/>
+<path d="M56 130 Q22 136 10 160" stroke="rgba(253,230,138,.4)" stroke-width=".8" fill="none"/>
+<path d="M146 92 Q174 58 168 22" stroke="rgba(253,230,138,.5)" stroke-width=".9" fill="none"/>
+<path d="M146 92 Q180 78 188 44" stroke="rgba(253,230,138,.4)" stroke-width=".8" fill="none"/>
+<path d="M144 130 Q178 136 190 160" stroke="rgba(253,230,138,.4)" stroke-width=".8" fill="none"/>
+<path d="M64 158 Q42 186 34 230 Q62 238 100 238 Q138 238 166 230 Q158 186 136 158Z" fill="url(#${p}dr)"/>
+<path d="M76 158 Q60 182 58 222 Q74 230 100 230 Q126 230 142 222 Q140 182 124 158Z" fill="${t.kbC[0]}" opacity=".32"/>
+<path d="M34 228 Q43 221 52 228 Q61 235 70 228 Q79 221 88 228 Q97 235 106 228 Q115 221 124 228 Q133 235 142 228 Q151 221 158 228 Q162 223 166 228" fill="none" stroke="${t.kbC[2]}" stroke-width="3" stroke-linecap="round"/>
+<path d="M36 234 Q45 227 54 234 Q63 241 72 234 Q81 227 90 234 Q99 241 108 234 Q117 227 126 234 Q135 241 144 234 Q151 228 158 234" fill="none" stroke="${t.kbC[1]}" stroke-width="2.2" stroke-linecap="round"/>
+<ellipse cx="100" cy="160" rx="36" ry="7" fill="${t.kbC[2]}" opacity=".82"/>
+<circle cx="86" cy="160" r="4" fill="white" opacity=".8" filter="url(#${p}gs)"/>
+<circle cx="94" cy="159" r="3.5" fill="white" opacity=".8" filter="url(#${p}gs)"/>
+<circle cx="100" cy="159" r="5.5" fill="${t.awS}" opacity=".9" filter="url(#${p}gs)"/>
+<circle cx="106" cy="159" r="3.5" fill="white" opacity=".8" filter="url(#${p}gs)"/>
+<circle cx="114" cy="160" r="4" fill="white" opacity=".8" filter="url(#${p}gs)"/>
+<path d="M66 126 Q56 142 60 162 Q74 172 100 172 Q126 172 140 162 Q144 142 134 126Z" fill="url(#${p}dr)"/>
+<ellipse cx="86" cy="140" rx="8" ry="14" fill="white" opacity=".22" transform="rotate(-12,86,140)"/>
+<path d="M74 126 Q100 120 126 126" fill="none" stroke="white" stroke-width="1" stroke-dasharray="4 2.5" stroke-linecap="round"/>
+<path d="M66 132 Q46 136 42 158 Q44 174 56 178" fill="none" stroke="#ffd5b8" stroke-width="16" stroke-linecap="round"/>
+<path d="M134 132 Q154 136 158 158 Q156 174 144 178" fill="none" stroke="#ffd5b8" stroke-width="16" stroke-linecap="round"/>
+<ellipse cx="52" cy="180" rx="13" ry="10" fill="#ffd5b8"/>
+<ellipse cx="148" cy="180" rx="13" ry="10" fill="#ffd5b8"/>
+<line x1="38" y1="198" x2="52" y2="178" stroke="#fde68a" stroke-width="2.2" stroke-linecap="round"/>
+<path d="M34 202 L36 196 L38 202 L44 200 L38 204 L36 210 L34 204 L28 200Z" fill="#fde68a" opacity=".95" filter="url(#${p}gs)"/>
+<rect x="91" y="110" width="18" height="16" rx="9" fill="url(#${p}sk)"/>
+<path d="M42 72 Q24 106 30 158 Q48 136 54 108 Q48 88 50 60Z" fill="url(#${p}ha)"/>
+<path d="M158 72 Q176 106 170 158 Q152 136 146 108 Q152 88 150 60Z" fill="url(#${p}ha)"/>
+<path d="M46 88 Q28 122 36 168 Q54 144 58 118Z" fill="url(#${p}ha)" opacity=".8"/>
+<path d="M154 88 Q172 122 164 168 Q146 144 142 118Z" fill="url(#${p}ha)" opacity=".8"/>
+<ellipse cx="100" cy="76" rx="40" ry="42" fill="url(#${p}sk)"/>
+<path d="M60 74 Q60 44 80 32 Q100 22 120 32 Q140 44 140 74 Q130 52 100 50 Q70 52 60 74Z" fill="url(#${p}ha)"/>
+<path d="M60 74 Q52 56 60 44 Q68 34 80 46 Q66 58 64 74Z" fill="url(#${p}ha)"/>
+<path d="M140 74 Q148 56 140 44 Q132 34 120 46 Q134 58 136 74Z" fill="url(#${p}ha)"/>
+<path d="M92 26 Q96 18 100 16 Q104 18 108 26 Q102 22 100 22Z" fill="url(#${p}ha)"/>
+<ellipse cx="60" cy="78" rx="8" ry="10" fill="url(#${p}sk)"/>
+<ellipse cx="140" cy="78" rx="8" ry="10" fill="url(#${p}sk)"/>
+<rect x="74" y="36" width="52" height="20" rx="5" fill="url(#${p}cr)"/>
+<polygon points="78,36 82,16 86,36" fill="url(#${p}cr)"/>
+<polygon points="96,36 100,8 104,36" fill="url(#${p}cr)"/>
+<polygon points="114,36 118,16 122,36" fill="url(#${p}cr)"/>
+<circle cx="82" cy="25" r="5" fill="#f87171" filter="url(#${p}gs)" opacity=".95"/>
+<circle cx="100" cy="17" r="6" fill="${t.awS}" filter="url(#${p}gs)" opacity=".95"/>
+<circle cx="118" cy="25" r="5" fill="#60a5fa" filter="url(#${p}gs)" opacity=".95"/>
+<circle cx="82" cy="23" r="2" fill="white" opacity=".75"/>
+<circle cx="100" cy="14" r="2.5" fill="white" opacity=".75"/>
+<circle cx="118" cy="23" r="2" fill="white" opacity=".75"/>
+<circle cx="78" cy="54" r="3.5" fill="white" stroke="#d97706" stroke-width="1"/>
+<circle cx="88" cy="54" r="3.5" fill="white" stroke="#d97706" stroke-width="1"/>
+<circle cx="100" cy="54" r="4" fill="white" stroke="#d97706" stroke-width="1.2"/>
+<circle cx="112" cy="54" r="3.5" fill="white" stroke="#d97706" stroke-width="1"/>
+<circle cx="122" cy="54" r="3.5" fill="white" stroke="#d97706" stroke-width="1"/>
+<ellipse cx="84" cy="76" rx="13.5" ry="14.5" fill="white"/>
+<ellipse cx="116" cy="76" rx="13.5" ry="14.5" fill="white"/>
+<ellipse cx="84" cy="77" rx="10.5" ry="11.5" fill="${t.irisColor||t.eye}"/>
+<ellipse cx="116" cy="77" rx="10.5" ry="11.5" fill="${t.irisColor||t.eye}"/>
+<circle cx="85" cy="78" r="7" fill="#180830"/>
+<circle cx="117" cy="78" r="7" fill="#180830"/>
+<circle cx="80" cy="72" r="4.5" fill="white" opacity=".95"/>
+<circle cx="112" cy="72" r="4.5" fill="white" opacity=".95"/>
+<circle cx="89" cy="81" r="2.8" fill="white" opacity=".65"/>
+<circle cx="121" cy="81" r="2.8" fill="white" opacity=".65"/>
+<circle cx="81" cy="80" r="1.8" fill="white" opacity=".5"/>
+<circle cx="113" cy="80" r="1.8" fill="white" opacity=".5"/>
+<rect x="70.5" y="61" width="27" height="4" rx="2" fill="#1e0836"/>
+<rect x="102.5" y="61" width="27" height="4" rx="2" fill="#1e0836"/>
+<line x1="73" y1="61" x2="69" y2="54" stroke="#1e0836" stroke-width="1.6" stroke-linecap="round"/>
+<line x1="79" y1="60" x2="76" y2="53" stroke="#1e0836" stroke-width="1.6" stroke-linecap="round"/>
+<line x1="85" y1="60" x2="84" y2="53" stroke="#1e0836" stroke-width="1.6" stroke-linecap="round"/>
+<line x1="91" y1="60" x2="91" y2="54" stroke="#1e0836" stroke-width="1.6" stroke-linecap="round"/>
+<line x1="97" y1="61" x2="98" y2="54" stroke="#1e0836" stroke-width="1.6" stroke-linecap="round"/>
+<line x1="105" y1="61" x2="101" y2="54" stroke="#1e0836" stroke-width="1.6" stroke-linecap="round"/>
+<line x1="111" y1="60" x2="108" y2="53" stroke="#1e0836" stroke-width="1.6" stroke-linecap="round"/>
+<line x1="117" y1="60" x2="116" y2="53" stroke="#1e0836" stroke-width="1.6" stroke-linecap="round"/>
+<line x1="123" y1="60" x2="123" y2="54" stroke="#1e0836" stroke-width="1.6" stroke-linecap="round"/>
+<line x1="129" y1="61" x2="130" y2="54" stroke="#1e0836" stroke-width="1.6" stroke-linecap="round"/>
+<line x1="73" y1="91" x2="72" y2="95" stroke="#1e0836" stroke-width="1" stroke-linecap="round" opacity=".45"/>
+<line x1="95" y1="91" x2="96" y2="95" stroke="#1e0836" stroke-width="1" stroke-linecap="round" opacity=".45"/>
+<line x1="105" y1="91" x2="104" y2="95" stroke="#1e0836" stroke-width="1" stroke-linecap="round" opacity=".45"/>
+<line x1="127" y1="91" x2="128" y2="95" stroke="#1e0836" stroke-width="1" stroke-linecap="round" opacity=".45"/>
+<ellipse cx="65" cy="88" rx="13" ry="6.5" fill="#ffb3ba" opacity=".55"/>
+<ellipse cx="135" cy="88" rx="13" ry="6.5" fill="#ffb3ba" opacity=".55"/>
+<path d="M97 93 Q100 97 103 93" stroke="#e8a090" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+<path d="M86 103 Q100 116 114 103" stroke="#e07878" stroke-width="2.8" fill="rgba(255,160,160,0.3)" stroke-linecap="round"/>
+<path d="M52 28 L54 22 L56 28 L62 26 L56 30 L54 36 L52 30 L46 26Z" fill="#fde68a" opacity=".9" filter="url(#${p}gs)"/>
+<path d="M144 24 L146 18 L148 24 L154 22 L148 26 L146 32 L144 26 L138 22Z" fill="#fde68a" opacity=".9" filter="url(#${p}gs)"/>
+<circle cx="44" cy="56" r="3.5" fill="${t.kwC[1]}" opacity=".8" filter="url(#${p}gs)"/>
+<circle cx="156" cy="52" r="3.5" fill="${t.kwC[1]}" opacity=".8" filter="url(#${p}gs)"/>
+<circle cx="28" cy="40" r="2.5" fill="#fde68a" opacity=".85"><animate attributeName="opacity" values=".4;1;.4" dur="1.5s" repeatCount="indefinite"/></circle>
+<circle cx="172" cy="36" r="2.5" fill="#fde68a" opacity=".85"><animate attributeName="opacity" values=".6;1;.6" dur="1.8s" repeatCount="indefinite"/></circle>
+</svg>`;}
+
+// ── UTILS ────────────────────────────────────────────────────────────────
+function parseSVG(str,h,w){
+  const tmp=document.createElement('div');
+  tmp.innerHTML=str;
+  const svg=tmp.firstElementChild;
+  if(svg){
+    if(h){svg.setAttribute('height',h);svg.removeAttribute('width');}
+    if(w){svg.setAttribute('width',w);if(!h)svg.removeAttribute('height');}
+  }
+  return svg;
+}
+function injectSVG(wrapId,pfx,sparkId){
+  const pct=calcPct();const stage=getStage(pct);
+  const wrap=document.getElementById(wrapId);
+  const existing=wrap.querySelector('svg');if(existing)existing.remove();
+  const sparkEl=document.getElementById(sparkId);
+  const svg=parseSVG(fairySVG(stage,pfx),200);
+  if(svg){
+    svg.style.display='block';
+    svg.style.filter='drop-shadow(0 10px 22px rgba(124,92,255,.28))';
+    wrap.insertBefore(svg,sparkEl);
+  }
+}
+
+// ── SCREENS ───────────────────────────────────────────────────────────────
+function goNav(name){
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.toggle('active',b.dataset.s===name));
+  if(name==='main'){
+    if(!S.theme){showOnly('s-theme');renderTheme();return;}
+    if(!S.goal){showOnly('s-setup');return;}
+    showOnly('s-main');renderMain();
+  } else {
+    showOnly('s-home');renderHome();
+  }
+}
+function showOnly(id){document.querySelectorAll('.screen').forEach(s=>s.classList.add('hidden'));document.getElementById(id).classList.remove('hidden');}
+
+// ── HOME ──────────────────────────────────────────────────────────────────
+function renderHome(){
+  const d=new Date();
+  const idx=(d.getFullYear()*10000+d.getMonth()*100+d.getDate())%MSGS.length;
+  document.getElementById('dailyMsg').textContent=MSGS[idx];
+  document.getElementById('dailyDate').textContent=`${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日`;
+  const pct=calcPct();const stage=getStage(pct);const info=STAGE_INFO[stage];
+  injectSVG('homeFairySvg','h','homeSpark');
+  document.getElementById('homeStageBadge').textContent=`${info.icon} ${info.name} — ${info.desc}`;
+  document.getElementById('homeStageNext').textContent=info.next;
+  // theme bar
+  const t=theme();
+  document.getElementById('homeThemeBar').innerHTML=S.theme
+    ?`<div class="theme-current"><span class="theme-current-label">テーマ：</span><span class="theme-current-val">${t.icon} ${t.name}</span><button class="theme-change-btn" onclick="showOnly('s-theme');renderTheme()">変更</button></div>`
+    :'';
+  // actions
+  const acts=document.getElementById('homeActions');
+  if(!S.theme){
+    acts.innerHTML=`<button class="btn btn-primary" onclick="showOnly('s-theme');renderTheme()">テーマカラーを選ぼう ✨</button>`;
+  } else if(!S.goal){
+    acts.innerHTML=`<button class="btn btn-primary" onclick="showOnly('s-setup')">目標を設定する →</button>`;
+  } else {
+    acts.innerHTML=`<button class="btn btn-primary" onclick="goNav('main')">日替わりプログラムを起動する 🚀</button><button class="btn btn-ghost" onclick="goNav('main')">目標・進捗を見る 📊</button>`;
+  }
+}
+
+// ── THEME ─────────────────────────────────────────────────────────────────
+function renderTheme(){
+  const grid=document.getElementById('themeCards');
+  grid.innerHTML='';
+  Object.entries(THEMES).forEach(([key,t])=>{
+    const card=document.createElement('button');
+    card.className='theme-card'+(S.theme===key?' selected':'');
+    card.onclick=()=>selectTheme(key);
+    const preview=document.createElement('div');
+    preview.className='theme-preview';
+    const prevSvg=parseSVG(svg_egg('tp'+key,t),72,64);
+    if(prevSvg)preview.appendChild(prevSvg);
+    const info=document.createElement('div');
+    info.innerHTML=`<div class="theme-name">${t.icon} ${t.name}</div><div class="theme-sub">${t.sub}</div>`;
+    card.appendChild(preview);card.appendChild(info);
+    grid.appendChild(card);
+  });
+}
+function selectTheme(key){
+  S.theme=key;save();
+  if(!S.goal){showOnly('s-setup');}
+  else{document.querySelectorAll('.nav-btn').forEach(b=>b.classList.toggle('active',b.dataset.s==='home'));showOnly('s-home');renderHome();}
+}
+
+// ── SETUP ─────────────────────────────────────────────────────────────────
+function setupGoal(){
+  const goal=document.getElementById('goalInput').value.trim();
+  const days=parseInt(document.getElementById('daysInput').value,10);
+  if(!goal){document.getElementById('goalInput').focus();return;}
+  if(!days||days<1||days>365){document.getElementById('daysInput').focus();return;}
+  S.goal=goal;S.totalDays=days;S.completed=[];S.startDate=today();save();
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.toggle('active',b.dataset.s==='main'));
+  showOnly('s-main');renderMain();
+}
+
+// ── MAIN ──────────────────────────────────────────────────────────────────
+function renderMain(){
+  if(!S.goal)return;
+  const {goal,totalDays,completed}=S;
+  const pct=calcPct();const stage=getStage(pct);const info=STAGE_INFO[stage];
+  const t=today();const done=completed.includes(t);
+  document.getElementById('dispGoal').textContent=goal;
+  document.getElementById('totDays').textContent=totalDays;
+  document.getElementById('doneCnt').textContent=completed.length;
+  document.getElementById('remDays').textContent=Math.max(0,totalDays-completed.length);
+  document.getElementById('pctTxt').textContent=pct+'%';
+  document.getElementById('barFill').style.width=pct+'%';
+  injectSVG('mainFairySvg','m','mainSpark');
+  document.getElementById('mainStageBadge').textContent=`${info.icon} ${info.name} — ${info.desc}`;
+  document.getElementById('mainStageNext').textContent=info.next;
+  const btn=document.getElementById('achieveBtn');
+  btn.disabled=done;btn.textContent=done?'今日は達成済み ✓':'今日の達成！ ✓';
+  const calMode=S.calMode||'dots';
+  document.getElementById('btnDots').classList.toggle('active',calMode==='dots');
+  document.getElementById('btnGrid').classList.toggle('active',calMode==='grid');
+  renderCal(calMode);
+}
+function calSwitch(mode){S.calMode=mode;save();document.getElementById('btnDots').classList.toggle('active',mode==='dots');document.getElementById('btnGrid').classList.toggle('active',mode==='grid');renderCal(mode);}
+function renderCal(mode){
+  const view=document.getElementById('calView');
+  const {totalDays,completed,startDate}=S;
+  const t=today();const start=new Date(startDate+'T12:00:00');const DAY=86400000;
+  if(mode==='dots'){
+    const wrap=document.createElement('div');
+    const hdr=document.createElement('div');hdr.className='badges-header';
+    hdr.innerHTML=`<span class="badges-count">🏅 獲得バッジ <strong>${completed.length}</strong> / ${totalDays}</span><span class="badges-count">${completed.length===totalDays&&totalDays>0?'👑 コンプリート！':completed.length>0?`残り ${totalDays-completed.length} 個`:'まだ0個'}</span>`;
+    const row=document.createElement('div');row.className='dots-row';
+    for(let i=0;i<totalDays;i++){
+      const d=new Date(start.getTime()+i*DAY);
+      const dk=`${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}`;
+      const isDone=completed.includes(dk);
+      const badge=document.createElement('div');
+      badge.className='day-badge'+(isDone?' done':dk===t?' today-p':'');
+      badge.textContent=i+1;
+      badge.title=`Day ${i+1}（${dk}）${isDone?'✓ 達成':''}`;
+      row.appendChild(badge);
+    }
+    wrap.appendChild(hdr);wrap.appendChild(row);
+    view.innerHTML='';view.appendChild(wrap);
+  } else {
+    const LABELS=['日','月','火','水','木','金','土'];
+    const grid=document.createElement('div');grid.className='cal-grid';
+    LABELS.forEach(l=>{const e=document.createElement('div');e.className='cal-day-label';e.textContent=l;grid.appendChild(e);});
+    const startDow=start.getDay();
+    for(let i=0;i<startDow;i++){const e=document.createElement('div');e.className='cal-cell empty';grid.appendChild(e);}
+    for(let i=0;i<totalDays;i++){
+      const d=new Date(start.getTime()+i*DAY);
+      const dk=`${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}`;
+      const cell=document.createElement('div');
+      cell.className='cal-cell'+(completed.includes(dk)?' done':dk===t?' today':'');
+      cell.textContent=d.getDate();cell.title=dk;grid.appendChild(cell);
+    }
+    view.innerHTML='';view.appendChild(grid);
+  }
+}
+function markDone(){
+  const t=today();if(S.completed.includes(t))return;
+  const prevStage=getStage(calcPct());
+  S.completed.push(t);save();
+  const newStage=getStage(calcPct());
+  const floatEl=document.getElementById('mainFairyFloat');
+  floatEl.classList.add('bouncing');
+  setTimeout(()=>floatEl.classList.remove('bouncing'),700);
+  spawnSpark('mainSpark');spawnConfetti();
+  showPraise(newStage>prevStage?`${STAGE_INFO[newStage].icon} ${STAGE_INFO[newStage].name}に進化！！`:PRAISE[Math.floor(Math.random()*PRAISE.length)]);
+  renderMain();
+  // 最新バッジに出現アニメ
+  setTimeout(()=>{
+    const badges=document.querySelectorAll('.day-badge.done');
+    if(badges.length){const last=badges[badges.length-1];last.classList.add('new-badge');setTimeout(()=>last.classList.remove('new-badge'),400);}
+  },50);
+}
+
+// ── EFFECTS ───────────────────────────────────────────────────────────────
+function spawnSpark(id){
+  const c=document.getElementById(id);if(!c)return;c.innerHTML='';
+  for(let i=0;i<10;i++){const s=document.createElement('div');s.className='sparkle';s.style.left=(25+Math.random()*50)+'%';s.style.top=(20+Math.random()*40)+'%';s.style.animationDelay=(Math.random()*.3)+'s';c.appendChild(s);}
+}
+function spawnConfetti(){
+  const colors=['#7c5cff','#ff6bcb','#4ade80','#fbbf24','#60a5fa'];
+  for(let i=0;i<22;i++){const c=document.createElement('div');c.className='confetti';c.style.left=(20+Math.random()*60)+'%';c.style.top=(25+Math.random()*30)+'%';c.style.background=colors[Math.floor(Math.random()*colors.length)];c.style.animationDelay=(Math.random()*.25)+'s';document.body.appendChild(c);setTimeout(()=>c.remove(),1400);}
+}
+function showPraise(msg){const el=document.getElementById('praise');el.textContent=msg;el.classList.remove('show');void el.offsetWidth;el.classList.add('show');}
+function exportData(){
+  const {goal,totalDays,completed,startDate}=S;
+  const lines=[`目標: ${goal}`,`期間: ${totalDays}日 (開始: ${startDate})`,`達成: ${completed.length}日 (${calcPct()}%)`,``,`達成日一覧:`,...completed.map(d=>`  ✅ ${d}`)];
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([lines.join('\n')],{type:'text/plain;charset=utf-8'}));a.download=`目標記録_${today()}.txt`;a.click();
+}
+function resetAll(){
+  if(!confirm('目標と進捗をリセットしますか？'))return;
+  S.goal=null;S.totalDays=30;S.completed=[];S.startDate=null;save();
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.toggle('active',b.dataset.s==='home'));
+  showOnly('s-home');renderHome();
+}
+
+// ── BOOT ─────────────────────────────────────────────────────────────────
+if(!S.theme){showOnly('s-theme');renderTheme();}
+else{showOnly('s-home');renderHome();}
+</script>
+</body>
+</html>
